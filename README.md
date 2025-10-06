@@ -1,6 +1,20 @@
 # Bluesky Login
 
-A SvelteKit application with TypeScript and comprehensive testing setup following Test-Driven Development (TDD) practices.
+A SvelteKit application for authenticating with Bluesky using OAuth 2.0. Built with TypeScript and comprehensive testing setup following Test-Driven Development (TDD) practices.
+
+## 🔐 OAuth Integration
+
+This app implements Bluesky OAuth authentication using the AT Protocol. For the complete implementation plan, see:
+
+**[📋 OAuth Integration Plan](./OAUTH_INTEGRATION_PLAN.md)**
+
+The plan includes:
+
+- Phase-by-phase implementation guide
+- Environment setup instructions
+- Server-side route specifications
+- Security checklist
+- Testing requirements
 
 ## 🚀 Tech Stack
 
@@ -17,10 +31,42 @@ A SvelteKit application with TypeScript and comprehensive testing setup followin
 
 ## 🛠️ Setup
 
-```sh
-# Install dependencies
-npm install
+### 1. Install Dependencies
 
+```sh
+npm install
+```
+
+### 2. Environment Configuration
+
+Copy the example environment file and configure your OAuth settings:
+
+```sh
+cp .env.example .env
+```
+
+Edit `.env` and configure the following variables:
+
+| Variable | Description | Default (Development) |
+|----------|-------------|----------------------|
+| `PUBLIC_APP_URL` | Public URL of your application (must be HTTPS in production) | `http://localhost:5173` |
+| `OAUTH_CLIENT_ID` | OAuth client ID (URL to your client metadata) | `http://localhost:5173/client-metadata.json` |
+| `OAUTH_REDIRECT_URI` | OAuth callback redirect URI | `http://localhost:5173/oauth/callback` |
+| `SESSION_SECRET` | Secure random string for session management | ⚠️ **Change in production** |
+| `ENCRYPTION_KEY` | Encryption key for OAuth state storage | ⚠️ **Change in production** |
+
+**⚠️ Security Note**: The `SESSION_SECRET` and `ENCRYPTION_KEY` values in `.env.example` are placeholders. You **must** generate secure random strings for production use.
+
+To generate secure secrets, you can use:
+
+```sh
+# Generate a secure random string
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+### 3. Start Development Server
+
+```sh
 # Start development server
 npm run dev
 
@@ -58,7 +104,7 @@ See [`.cursor/rules/testing-standards.md`](./.cursor/rules/testing-standards.md)
 
 ## 📁 Project Structure
 
-```
+```text
 bluesky-login/
 ├── .cursor/rules/          # Coding standards and conventions
 ├── src/
@@ -91,6 +137,7 @@ This project follows strict coding standards and conventions documented in the `
 ## 🔧 Available Commands
 
 ### Development
+
 ```sh
 npm run dev          # Start development server
 npm run build        # Build for production
@@ -99,6 +146,7 @@ npm run check        # Run type checking
 ```
 
 ### Testing
+
 ```sh
 make test            # Run all tests
 make test-watch      # Run tests in watch mode
@@ -107,6 +155,7 @@ make test-coverage   # Run tests with coverage
 ```
 
 ### Type Checking
+
 ```sh
 npm run check        # Type check once
 npm run check:watch  # Type check in watch mode

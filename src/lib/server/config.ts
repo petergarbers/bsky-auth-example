@@ -5,23 +5,27 @@
  * Provides type-safe access to configuration with validation and defaults.
  */
 
+import { env } from '$env/dynamic/private';
+
 /**
  * Check if running in test mode
  * Check both NODE_ENV and if vitest is running
  */
-const isTestMode = process.env.NODE_ENV === 'test' || typeof process.env.VITEST !== 'undefined' || process.env.npm_lifecycle_event?.includes('test');
+const isTestMode = env.NODE_ENV === 'test' || typeof process.env.VITEST !== 'undefined' || process.env.npm_lifecycle_event?.includes('test');
 
 /**
  * Get required environment variable
  * Throws an error if the variable is not set (unless in test mode)
  */
 function getRequiredEnv(key: string): string {
-	const value = process.env[key];
+	const value = env[key];
+	console.log(`[Config] Looking for ${key}:`, value ? '✓ Found' : '✗ Missing');
 	if (!value) {
 		if (isTestMode) {
 			// In test mode, return a placeholder
 			return `test-${key.toLowerCase()}`;
 		}
+		console.error(`[Config] Available env vars:`, Object.keys(env).filter(k => k.includes('OAUTH') || k.includes('SESSION')));
 		throw new Error(`Missing required environment variable: ${key}`);
 	}
 	return value;
@@ -31,7 +35,7 @@ function getRequiredEnv(key: string): string {
  * Get optional environment variable with default
  */
 function getEnv(key: string, defaultValue: string): string {
-	return process.env[key] || defaultValue;
+	return env[key] || defaultValue;
 }
 
 /**

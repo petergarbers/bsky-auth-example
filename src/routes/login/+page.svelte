@@ -1,7 +1,61 @@
 <script lang="ts">
-  function handleLogin(): void {
-    // OAuth flow will be implemented here
-    console.log("Login button clicked - OAuth flow to be implemented");
+  let handle = "";
+  let isLoading = false;
+  let errorMessage = "";
+
+  async function handleLogin(event: Event): Promise<void> {
+    event.preventDefault();
+
+    // Reset error state
+    errorMessage = "";
+
+    // Validate handle
+    const trimmedHandle = handle.trim();
+    if (!trimmedHandle) {
+      errorMessage = "Please enter your Bluesky handle";
+      return;
+    }
+
+    // Add .bsky.social suffix if not included
+    let fullHandle = trimmedHandle;
+    if (!fullHandle.includes(".")) {
+      fullHandle = `${fullHandle}.bsky.social`;
+    }
+
+    isLoading = true;
+
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ handle: fullHandle }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.message || "Failed to initiate login");
+      }
+
+      // If successful, the server will redirect via the response
+      // We need to follow the redirect
+      window.location.href = response.url;
+    } catch (err) {
+      console.error("Login error:", err);
+      errorMessage =
+        err instanceof Error
+          ? err.message
+          : "Failed to initiate login. Please try again.";
+      isLoading = false;
+    }
+  }
+
+  function handleInputChange(): void {
+    // Clear error when user starts typing
+    if (errorMessage) {
+      errorMessage = "";
+    }
   }
 </script>
 
@@ -29,13 +83,52 @@
     <h1>Sign In with Bluesky</h1>
 
     <p class="description">
-      Connect your Bluesky account to continue. You'll be redirected to Bluesky
-      to authorize this application.
+      Enter your Bluesky handle to sign in. You'll be redirected to Bluesky to
+      authorize this application.
     </p>
 
-    <button class="login-button" onclick={handleLogin} type="button">
-      Sign In with Bluesky
-    </button>
+    <form on:submit={handleLogin}>
+      <div class="input-group">
+        <label for="handle">Bluesky Handle</label>
+        <input
+          id="handle"
+          type="text"
+          bind:value={handle}
+          on:input={handleInputChange}
+          placeholder="alice.bsky.social"
+          disabled={isLoading}
+          autocomplete="username"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+        <span class="input-hint"
+          >Enter your handle (with or without .bsky.social)</span
+        >
+      </div>
+
+      {#if errorMessage}
+        <div class="error-message" role="alert">
+          <svg class="error-icon" viewBox="0 0 20 20" fill="currentColor">
+            <path
+              fill-rule="evenodd"
+              d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          {errorMessage}
+        </div>
+      {/if}
+
+      <button class="login-button" type="submit" disabled={isLoading}>
+        {#if isLoading}
+          <span class="loading-spinner"></span>
+          <span>Connecting...</span>
+        {:else}
+          Sign In with Bluesky
+        {/if}
+      </button>
+    </form>
 
     <p class="help-text">
       Don't have a Bluesky account?
@@ -94,6 +187,71 @@
     margin: 0 0 2rem 0;
   }
 
+  form {
+    width: 100%;
+  }
+
+  .input-group {
+    margin-bottom: 1.5rem;
+    text-align: left;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #374151;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.5rem;
+    transition: all 0.2s;
+    box-sizing: border-box;
+  }
+
+  input[type="text"]:focus {
+    outline: none;
+    border-color: #1185fe;
+    box-shadow: 0 0 0 3px rgba(17, 133, 254, 0.1);
+  }
+
+  input[type="text"]:disabled {
+    background-color: #f3f4f6;
+    cursor: not-allowed;
+  }
+
+  .input-hint {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: 0.75rem;
+    color: #6b7280;
+  }
+
+  .error-message {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 0.5rem;
+    color: #dc2626;
+    font-size: 0.875rem;
+    text-align: left;
+  }
+
+  .error-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+  }
+
   .login-button {
     width: 100%;
     background: #1185fe;
@@ -106,9 +264,13 @@
     cursor: pointer;
     transition: all 0.2s;
     box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
   }
 
-  .login-button:hover {
+  .login-button:hover:not(:disabled) {
     background: #0d6ecd;
     box-shadow:
       0 4px 6px -1px rgba(0, 0, 0, 0.1),
@@ -116,7 +278,7 @@
     transform: translateY(-1px);
   }
 
-  .login-button:active {
+  .login-button:active:not(:disabled) {
     transform: translateY(0);
     box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
   }
@@ -124,6 +286,28 @@
   .login-button:focus {
     outline: 2px solid #1185fe;
     outline-offset: 2px;
+  }
+
+  .login-button:disabled {
+    background: #9ca3af;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .loading-spinner {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: white;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   .help-text {

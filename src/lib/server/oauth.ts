@@ -8,27 +8,8 @@
 import { NodeOAuthClient } from '@atproto/oauth-client-node';
 import { JoseKey } from '@atproto/jwk-jose';
 import type { NodeSavedState, NodeSavedSession } from '@atproto/oauth-client-node';
-
-/**
- * Environment variable validation
- */
-function getRequiredEnv(key: string): string {
-	const value = process.env[key];
-	if (!value) {
-		throw new Error(`Missing required environment variable: ${key}`);
-	}
-	return value;
-}
-
-/**
- * OAuth client configuration
- */
-const config = {
-	clientId: getRequiredEnv('OAUTH_CLIENT_ID'),
-	privateKey: getRequiredEnv('OAUTH_PRIVATE_KEY'),
-	keyId: getRequiredEnv('OAUTH_KEY_ID'),
-	redirectUri: getRequiredEnv('OAUTH_REDIRECT_URI')
-};
+import { config } from '$lib/server/config';
+import { createUserSession } from '$lib/server/session';
 
 /**
  * In-memory state store for OAuth flow state
@@ -48,10 +29,10 @@ const sessionStore = new Map<string, NodeSavedSession>();
 async function getPrivateKey() {
 	try {
 		// Remove escaped newlines from environment variable
-		const keyPem = config.privateKey.replace(/\\n/g, '\n');
+		const keyPem = config.oauth.privateKey.replace(/\\n/g, '\n');
 		
 		// Import the private key using jose
-		const key = await JoseKey.fromImportable(keyPem, config.keyId);
+		const key = await JoseKey.fromImportable(keyPem, config.oauth.keyId);
 		return key;
 	} catch (error) {
 		throw new Error(`Failed to parse OAuth private key: ${error}`);
@@ -74,8 +55,8 @@ async function getOAuthClient(): Promise<NodeOAuthClient> {
 
 		oauthClient = new NodeOAuthClient({
 			clientMetadata: {
-				client_id: config.clientId,
-				redirect_uris: [config.redirectUri],
+				client_id: config.oauth.clientId,
+				redirect_uris: [config.oauth.redirectUri],
 				grant_types: ['authorization_code', 'refresh_token'],
 				response_types: ['code'],
 				scope: 'atproto transition:generic',
@@ -154,14 +135,29 @@ export async function handleOAuthCallback(params: URLSearchParams): Promise<{
 		// Exchange authorization code for tokens and create session
 		const { session } = await client.callback(params);
 
-		// For now, we'll extract handle from the session or use DID
-		// The full profile can be fetched separately using the AT Protocol API
+		// For now, use DID as handle - we'll enhance this to fetch profile later
+		// The AT Protocol OAuth session provides the DID
+		// TODO: Fetch user profile using app.bsky.actor.getProfile endpoint
 		const handle = session.did;
+
+		// Create user session in our session store
+		// Note: We're storing the session.did as a reference to the AT Protocol session
+		// The actual OAuth tokens are managed by the @atproto/oauth-client-node library
+		const { sessionId } = createUserSession({
+			did: session.did,
+			handle,
+			// Placeholder values - will be populated when we fetch the profile
+			displayName: undefined,
+			avatar: undefined,
+			// Store empty tokens for now - they're managed by the AT Protocol client
+			accessToken: '',
+			refreshToken: ''
+		});
 
 		return {
 			did: session.did,
 			handle,
-			sessionId: session.did // Use DID as session ID for now
+			sessionId
 		};
 	} catch (error) {
 		throw new Error(`OAuth callback failed: ${error}`);

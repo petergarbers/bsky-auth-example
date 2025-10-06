@@ -121,76 +121,74 @@ describe('Session Management', () => {
 				refreshToken: 'refresh-token-456'
 			};
 
-			// Act
-			const session = createUserSession(sessionData);
+		// Act
+		const result = createUserSession(sessionData);
 
-			// Assert
-			expect(session).toMatchObject(sessionData);
-			expect(session.expiresAt).toBeDefined();
-			expect(session.expiresAt).toBeGreaterThan(Date.now());
+		// Assert
+		expect(result.session).toMatchObject(sessionData);
+		expect(result.session.expiresAt).toBeDefined();
+		expect(result.session.expiresAt).toBeGreaterThan(Date.now());
+		expect(result.sessionId).toBeDefined();
+		expect(typeof result.sessionId).toBe('string');
 		});
 
-		it('should retrieve a user session by ID', () => {
-			// Arrange
-			const sessionData = {
-				did: 'did:plc:user123',
-				handle: 'user.bsky.social',
-				accessToken: 'access-token',
-				refreshToken: 'refresh-token'
-			};
-			const session = createUserSession(sessionData);
-			const sessionId = 'test-session-id';
+	it('should retrieve a user session by ID', () => {
+		// Arrange
+		const sessionData = {
+			did: 'did:plc:user123',
+			handle: 'user.bsky.social',
+			accessToken: 'access-token',
+			refreshToken: 'refresh-token'
+		};
+		const { sessionId } = createUserSession(sessionData);
 
-			// Store with known ID for testing
-			// Note: In real implementation, we'd need to expose a way to get the session ID
-			// For now, we'll test the behavior we can
+		// Act
+		const retrieved = getUserSession(sessionId);
 
-			// Act
-			const retrieved = getUserSession('some-id');
+		// Assert
+		expect(retrieved).toBeDefined();
+		expect(retrieved?.did).toBe(sessionData.did);
+		expect(retrieved?.handle).toBe(sessionData.handle);
+	});
 
-			// Assert
-			// This will be null since we don't have direct control over the session ID
-			// In a real scenario, we'd refactor to accept or return session ID
-			expect(retrieved).toBeNull();
+	it('should update a user session', () => {
+		// Arrange
+		const sessionData = {
+			did: 'did:plc:user123',
+			handle: 'user.bsky.social',
+			accessToken: 'old-token',
+			refreshToken: 'refresh-token'
+		};
+		const { sessionId } = createUserSession(sessionData);
+
+		// Act
+		const result = updateUserSession(sessionId, {
+			accessToken: 'new-token'
 		});
 
-		it('should update a user session', () => {
-			// Arrange
-			const sessionData = {
-				did: 'did:plc:user123',
-				handle: 'user.bsky.social',
-				accessToken: 'old-token',
-				refreshToken: 'refresh-token'
-			};
-			createUserSession(sessionData);
+		// Assert
+		expect(result).toBeDefined();
+		expect(result?.accessToken).toBe('new-token');
+		expect(result?.did).toBe(sessionData.did);
+	});
 
-			// Note: We need to know the session ID to update it
-			// This test demonstrates the API, but we can't fully test without session ID exposure
-			const result = updateUserSession('some-id', {
-				accessToken: 'new-token'
-			});
+	it('should delete a user session', () => {
+		// Arrange
+		const sessionData = {
+			did: 'did:plc:user123',
+			handle: 'user.bsky.social',
+			accessToken: 'token',
+			refreshToken: 'refresh'
+		};
+		const { sessionId } = createUserSession(sessionData);
 
-			// Assert
-			expect(result).toBeNull(); // Because 'some-id' doesn't exist
-		});
+		// Act
+		deleteUserSession(sessionId);
+		const retrieved = getUserSession(sessionId);
 
-		it('should delete a user session', () => {
-			// Arrange
-			const sessionData = {
-				did: 'did:plc:user123',
-				handle: 'user.bsky.social',
-				accessToken: 'token',
-				refreshToken: 'refresh'
-			};
-			createUserSession(sessionData);
-
-			// Act
-			deleteUserSession('some-id'); // Won't actually delete anything
-			const retrieved = getUserSession('some-id');
-
-			// Assert
-			expect(retrieved).toBeNull();
-		});
+		// Assert
+		expect(retrieved).toBeNull();
+	});
 
 		it('should return null for expired user session', () => {
 			// Arrange

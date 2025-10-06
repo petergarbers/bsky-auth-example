@@ -7,7 +7,7 @@
 import { error, json, redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { revokeSession } from '$lib/server/oauth';
-import { deleteUserSession } from '$lib/server/session';
+import { deleteUserSession, getUserSession } from '$lib/server/session';
 
 /**
  * POST /api/auth/logout
@@ -18,15 +18,20 @@ import { deleteUserSession } from '$lib/server/session';
 export const POST: RequestHandler = async ({ cookies }) => {
 	try {
 		// Get session from cookie
-		const sessionId = cookies.get('session');
+		const sessionId = cookies.get('session_id');
 
 		if (sessionId) {
-			// Revoke OAuth session
-			try {
-				await revokeSession(sessionId);
-			} catch (err) {
-				// Log error but continue with logout
-				console.error('Failed to revoke OAuth session:', err);
+			// Get user session to retrieve DID for OAuth session revocation
+			const userSession = getUserSession(sessionId);
+			
+			if (userSession) {
+				// Revoke OAuth session using the user's DID
+				try {
+					await revokeSession(userSession.did);
+				} catch (err) {
+					// Log error but continue with logout
+					console.error('Failed to revoke OAuth session:', err);
+				}
 			}
 
 			// Delete user session from store
@@ -34,7 +39,7 @@ export const POST: RequestHandler = async ({ cookies }) => {
 		}
 
 		// Clear session cookie
-		cookies.delete('session', {
+		cookies.delete('session_id', {
 			path: '/'
 		});
 
@@ -55,11 +60,17 @@ export const POST: RequestHandler = async ({ cookies }) => {
  * Alternative endpoint for simple link-based logout
  */
 export const GET: RequestHandler = async ({ cookies }) => {
-	const sessionId = cookies.get('session');
+	const sessionId = cookies.get('session_id');
 
 	if (sessionId) {
 		try {
-			await revokeSession(sessionId);
+			// Get user session to retrieve DID for OAuth session revocation
+			const userSession = getUserSession(sessionId);
+			
+			if (userSession) {
+				await revokeSession(userSession.did);
+			}
+			
 			deleteUserSession(sessionId);
 		} catch (err) {
 			console.error('Failed to revoke session:', err);
@@ -67,7 +78,7 @@ export const GET: RequestHandler = async ({ cookies }) => {
 	}
 
 	// Clear session cookie
-	cookies.delete('session', {
+	cookies.delete('session_id', {
 		path: '/'
 	});
 

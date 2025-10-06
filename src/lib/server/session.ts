@@ -93,7 +93,7 @@ export function deleteOAuthSession(sessionId: string): void {
  * User Session Management
  */
 
-export function createUserSession(data: Omit<UserSession, 'expiresAt'>): UserSession {
+export function createUserSession(data: Omit<UserSession, 'expiresAt'>): { session: UserSession; sessionId: string } {
 	const session: UserSession = {
 		...data,
 		expiresAt: Date.now() + USER_SESSION_EXPIRY
@@ -101,7 +101,7 @@ export function createUserSession(data: Omit<UserSession, 'expiresAt'>): UserSes
 	
 	const sessionId = generateSessionId();
 	userSessions.set(sessionId, session);
-	return session;
+	return { session, sessionId };
 }
 
 export function getUserSession(sessionId: string): UserSession | null {

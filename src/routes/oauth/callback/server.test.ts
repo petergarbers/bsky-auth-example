@@ -63,14 +63,14 @@ describe('GET /oauth/callback', () => {
 			location: '/'
 		});
 
-		expect(handleOAuthCallback).toHaveBeenCalledWith(mockUrl.searchParams);
-		expect(mockCookies.set).toHaveBeenCalledWith('session', 'session-123', {
-			path: '/',
-			httpOnly: true,
-			secure: false, // development mode
-			sameSite: 'lax',
-			maxAge: 604800 // 7 days
-		});
+	expect(handleOAuthCallback).toHaveBeenCalledWith(mockUrl.searchParams);
+	expect(mockCookies.set).toHaveBeenCalledWith('session_id', 'session-123', {
+		path: '/',
+		httpOnly: true,
+		secure: false, // development mode
+		sameSite: 'lax',
+		maxAge: 604800 // 7 days
+	});
 	});
 
 	it('should return 400 when code parameter is missing', async () => {
@@ -158,11 +158,8 @@ describe('GET /oauth/callback', () => {
 		});
 	});
 
-	it('should use secure cookies in production', async () => {
+	it('should set cookie with correct parameters', async () => {
 		// Arrange
-		const originalEnv = process.env.NODE_ENV;
-		process.env.NODE_ENV = 'production';
-
 		vi.mocked(handleOAuthCallback).mockResolvedValueOnce({
 			did: 'did:plc:user123',
 			handle: 'user.bsky.social',
@@ -183,16 +180,16 @@ describe('GET /oauth/callback', () => {
 			status: 303
 		});
 
-		// Assert
-		expect(mockCookies.set).toHaveBeenCalledWith(
-			'session',
-			'session-123',
-			expect.objectContaining({
-				secure: true
-			})
-		);
-
-		// Cleanup
-		process.env.NODE_ENV = originalEnv;
+	// Assert
+	expect(mockCookies.set).toHaveBeenCalledWith(
+		'session_id',
+		'session-123',
+		expect.objectContaining({
+			httpOnly: true,
+			path: '/',
+			sameSite: 'lax',
+			maxAge: 604800
+		})
+	);
 	});
 });

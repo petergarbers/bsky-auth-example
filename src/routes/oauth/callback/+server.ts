@@ -8,7 +8,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { handleOAuthCallback } from '$lib/server/oauth';
-import { createUserSession } from '$lib/server/session';
+import { config } from '$lib/server/config';
 
 /**
  * GET /oauth/callback
@@ -40,18 +40,16 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 		// Handle OAuth callback and exchange code for tokens
 		const result = await handleOAuthCallback(params);
 
-		// Create user session
-		// Note: In a production app, you would store more session data
-		// For now, we'll use the DID as the session identifier
+		// Get session ID from OAuth callback result
 		const sessionId = result.sessionId;
 
 		// Set session cookie (httpOnly, secure in production)
-		cookies.set('session', sessionId, {
+		cookies.set('session_id', sessionId, {
 			path: '/',
 			httpOnly: true,
-			secure: process.env.NODE_ENV === 'production',
+			secure: config.isProduction,
 			sameSite: 'lax',
-			maxAge: 60 * 60 * 24 * 7 // 7 days
+			maxAge: config.session.maxAge
 		});
 
 		// Redirect to home page (or wherever the user was trying to go)

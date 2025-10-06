@@ -3,6 +3,9 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
 	plugins: [sveltekit()],
+	server: {
+		allowedHosts: ['ngrok.devthe.net', '.ngrok.io', '.ngrok-free.app']
+	},
 	resolve: {
 		conditions: ['browser']
 	},

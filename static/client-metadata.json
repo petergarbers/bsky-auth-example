@@ -1,9 +1,9 @@
 {
-  "client_id": "http://localhost:5173/client-metadata.json",
+  "client_id": "https://ngrok.devthe.net/client-metadata.json",
   "client_name": "Bluesky Login App",
-  "client_uri": "http://localhost:5173",
+  "client_uri": "https://ngrok.devthe.net",
   "redirect_uris": [
-    "http://localhost:5173/oauth/callback"
+    "https://ngrok.devthe.net/oauth/callback"
   ],
   "scope": "atproto transition:generic",
   "grant_types": [
@@ -14,7 +14,8 @@
     "code"
   ],
   "token_endpoint_auth_method": "private_key_jwt",
-  "jwks_uri": "http://localhost:5173/jwks.json",
+  "token_endpoint_auth_signing_alg": "ES256",
+  "jwks_uri": "https://ngrok.devthe.net/jwks.json",
   "application_type": "web",
   "dpop_bound_access_tokens": true
 }

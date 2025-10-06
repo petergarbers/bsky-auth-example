@@ -1,62 +1,11 @@
 <script lang="ts">
+  import type { ActionData } from "./$types";
+  import { enhance } from "$app/forms";
+
+  export let form: ActionData;
+
   let handle = "";
   let isLoading = false;
-  let errorMessage = "";
-
-  async function handleLogin(event: Event): Promise<void> {
-    event.preventDefault();
-
-    // Reset error state
-    errorMessage = "";
-
-    // Validate handle
-    const trimmedHandle = handle.trim();
-    if (!trimmedHandle) {
-      errorMessage = "Please enter your Bluesky handle";
-      return;
-    }
-
-    // Add .bsky.social suffix if not included
-    let fullHandle = trimmedHandle;
-    if (!fullHandle.includes(".")) {
-      fullHandle = `${fullHandle}.bsky.social`;
-    }
-
-    isLoading = true;
-
-    try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ handle: fullHandle }),
-      });
-
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.message || "Failed to initiate login");
-      }
-
-      // If successful, the server will redirect via the response
-      // We need to follow the redirect
-      window.location.href = response.url;
-    } catch (err) {
-      console.error("Login error:", err);
-      errorMessage =
-        err instanceof Error
-          ? err.message
-          : "Failed to initiate login. Please try again.";
-      isLoading = false;
-    }
-  }
-
-  function handleInputChange(): void {
-    // Clear error when user starts typing
-    if (errorMessage) {
-      errorMessage = "";
-    }
-  }
 </script>
 
 <svelte:head>
@@ -87,14 +36,14 @@
       authorize this application.
     </p>
 
-    <form on:submit={handleLogin}>
+    <form method="POST" use:enhance>
       <div class="input-group">
         <label for="handle">Bluesky Handle</label>
         <input
           id="handle"
+          name="handle"
           type="text"
           bind:value={handle}
-          on:input={handleInputChange}
           placeholder="alice.bsky.social"
           disabled={isLoading}
           autocomplete="username"
@@ -107,7 +56,7 @@
         >
       </div>
 
-      {#if errorMessage}
+      {#if form?.error}
         <div class="error-message" role="alert">
           <svg class="error-icon" viewBox="0 0 20 20" fill="currentColor">
             <path
@@ -116,7 +65,7 @@
               clip-rule="evenodd"
             />
           </svg>
-          {errorMessage}
+          {form.error}
         </div>
       {/if}
 

@@ -20,12 +20,35 @@ import { initiateOAuthFlow } from '$lib/server/oauth';
  */
 export const POST: RequestHandler = async ({ request }) => {
 	try {
-		// Parse request body
-		const body = await request.json();
-		const { handle } = body;
+		// Parse request body (handle both JSON and form data)
+		const contentType = request.headers.get('content-type');
+		console.log('[Login] Content-Type:', contentType);
+		
+		// Try reading as text first to debug
+		const bodyText = await request.text();
+		console.log('[Login] Raw body:', bodyText);
+		
+		let handle: string;
+		
+		if (contentType?.includes('application/json')) {
+			const body = JSON.parse(bodyText);
+			handle = body.handle;
+		} else if (contentType?.includes('application/x-www-form-urlencoded')) {
+			// Parse URL-encoded form data manually
+			const params = new URLSearchParams(bodyText);
+			console.log('[Login] URLSearchParams entries:', Array.from(params.entries()));
+			handle = params.get('handle') as string;
+		} else {
+			error(400, {
+				message: 'Unsupported content type'
+			});
+		}
+
+		console.log('[Login] Handle received:', handle);
 
 		// Validate input
 		if (!handle || typeof handle !== 'string') {
+			console.error('[Login] Validation failed - handle:', handle, 'type:', typeof handle);
 			error(400, {
 				message: 'Invalid request: handle is required'
 			});

@@ -61,6 +61,7 @@ async function getOAuthClient(): Promise<NodeOAuthClient> {
 				response_types: ['code'],
 				scope: 'atproto transition:generic',
 				token_endpoint_auth_method: 'private_key_jwt',
+				token_endpoint_auth_signing_alg: 'ES256',
 				dpop_bound_access_tokens: true
 			},
 			keyset: [privateKey],

@@ -32,7 +32,7 @@ bluesky-login/
 ├── static/                     # Static assets (served as-is)
 │   ├── robots.txt
 │   └── favicon.ico
-├── .tool-versions              # asdf version management
+├── .tool-versions              # mise version management
 ├── Makefile                    # Build and test commands
 ├── package.json                # Dependencies and scripts
 ├── svelte.config.js            # SvelteKit configuration
@@ -186,7 +186,7 @@ routes/
 - `tsconfig.json`: TypeScript configuration.
 - `package.json`: Dependencies and scripts.
 - `Makefile`: Development and testing commands.
-- `.tool-versions`: Node.js version for asdf.
+- `.tool-versions`: Node.js version for mise.
 
 ## Import Aliases
 

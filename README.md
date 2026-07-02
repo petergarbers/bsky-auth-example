@@ -26,7 +26,7 @@ The plan includes:
 
 ## 📋 Prerequisites
 
-- Node.js 24.4.1 (managed via [asdf](https://asdf-vm.com/))
+- Node.js 24.4.1 (managed via [mise](https://mise.jdx.dev/))
 - npm (comes with Node.js)
 
 ## 🛠️ Setup
